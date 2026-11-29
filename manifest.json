@@ -1,21 +1,19 @@
 {
-  "name": "مدرسة البتانون الثانوية المطورة",
-  "short_name": "البتانون",
-  "start_url": "/school-site/",
-  "scope": "/school-site/",
-  "display": "standalone",
-  "background_color": "#0a1f44",
-  "theme_color": "#0a1f44",
+  "name": "رقصة الأسماك — وضع القرآن الروحاني",
+  "short_name": "الأسماك والقرآن",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#06132b",
+  "theme_color": "#142344",
+  "lang": "ar",
+  "dir": "rtl",
   "icons": [
     {
-      "src": "https://i.ibb.co/SD12XjKb/file-00000000a8b8824398c2d1d125682b5c.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "https://i.ibb.co/SD12XjKb/file-00000000a8b8824398c2d1d125682b5c.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
