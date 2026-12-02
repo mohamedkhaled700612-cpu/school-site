@@ -235,7 +235,17 @@ const app=initializeApp(firebaseConfig);const db=getFirestore(app);const auth=ge
 window.db=db;
 const CLOUD_NAME="fkmbapdm";const UPLOAD_PRESET="abs8ekdc";
 function esc(s){if(s==null)return "";return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
-function safeUrl(u){if(!u)return "";u=String(u).trim();if(u.startsWith("https://res.cloudinary.com/")||u.startsWith("https://"))return u;return "";}
+function safeUrl(u){
+ if(!u)return "";
+ u=String(u).trim();
+ if(!u.startsWith("https://"))return "";
+ // Cloudinary delivers HEIC uploads as browser-friendly JPEG.
+ // This also repairs image URLs already saved in Firestore.
+ if(u.startsWith("https://res.cloudinary.com/") && u.includes("/image/upload/") && !u.includes("/image/upload/f_jpg/")){
+   u=u.replace("/image/upload/","/image/upload/f_jpg/");
+ }
+ return u;
+}
 function getRole(email){if(email==="admin@school.com")return{r:"إدارة",n:"مدير المدرسة"};if(email==="teacher@school.com")return{r:"معلم",n:"أستاذ محمد"};return{r:"طالب",n:"زائر"};}
 function emptyState(icon,title,msg){return `<div class="empty"><div class="eic">${icon}</div><b>${title}</b><p>${msg}</p></div>`;}
 function initials(name){let p=String(name||"طالب").trim().split(/\s+/);return ((p[0]?.[0]||"")+(p[1]?.[0]||"")).toUpperCase()||"ط";}
@@ -268,7 +278,15 @@ window.logout=async function(){await signOut(auth);};
 function canEdit(){return curRole==="إدارة"||curRole==="معلم";}
 function canDelete(){return curRole==="إدارة";}
 function refresh(n){let a=[...document.querySelectorAll('#tabs span')];let i=a.findIndex(s=>s.textContent==n);if(i>=0)go(n,a[i],true);}
-async function uploadToCloudinary(file){if(!file.type.startsWith('image/'))throw new Error("ارفع صورة فقط");if(file.size>5*1024*1024)throw new Error("الصورة كبيرة");const fd=new FormData();fd.append("file",file);fd.append("upload_preset",UPLOAD_PRESET);const res=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:"POST",body:fd});const data=await res.json();if(!data.secure_url)throw new Error("فشل الرفع");return data.secure_url;}
+async function uploadToCloudinary(file){
+ if(!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name||''))throw new Error("ارفع صورة فقط");
+ if(file.size>5*1024*1024)throw new Error("الصورة كبيرة");
+ const fd=new FormData();fd.append("file",file);fd.append("upload_preset",UPLOAD_PRESET);
+ const res=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:"POST",body:fd});
+ const data=await res.json();
+ if(!res.ok || !data.secure_url)throw new Error(data.error?.message||"فشل رفع الصورة إلى Cloudinary");
+ return safeUrl(data.secure_url);
+}
 async function notifyAll(title,body){
   try{
     await addDoc(collection(db,"notifications"),{title,body,createdAt:Date.now(),by:curName});
