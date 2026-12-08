@@ -127,6 +127,17 @@ body.dark input,body.dark textarea,body.dark select{background:#0f172a;color:#ff
 #aiFoot input{min-width:0}
 #aiImageBtn{border:0;background:#eef2f7;border-radius:10px;padding:10px;cursor:pointer}
 .aiSource{font-size:11px;opacity:.75;margin-top:5px;border-top:1px solid #e2e8f0;padding-top:5px}
+.aiDeveloperCard{position:relative;display:flex;align-items:center;gap:11px;margin-top:12px;padding:11px 13px;border:1px solid #d6b45b;border-radius:13px;background:linear-gradient(135deg,#fffdf6 0%,#f7edcf 100%);box-shadow:0 5px 14px rgba(10,31,68,.09);overflow:hidden;white-space:normal}
+.aiDeveloperCard:before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#f1d88b,#b88927)}
+.aiDeveloperAvatar{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#0a1f44,#183b70);color:#f4d47e;font-size:17px;font-weight:800;box-shadow:0 3px 8px rgba(10,31,68,.2)}
+.aiDeveloperInfo{min-width:0;display:flex;flex-direction:column;gap:2px}
+.aiDeveloperLabel{font-size:10px;line-height:1.3;font-weight:800;letter-spacing:.8px;color:#8a6a28;text-transform:uppercase}
+.aiDeveloperName{font-size:13px;line-height:1.5;font-weight:800;color:#102b55}
+.aiDeveloperSpark{margin-inline-start:auto;color:#b58a31;font-size:18px;opacity:.9}
+body.dark .aiDeveloperCard{background:linear-gradient(135deg,#202b40,#29364d);border-color:#8f743b;box-shadow:0 5px 14px rgba(0,0,0,.2)}
+body.dark .aiDeveloperLabel{color:#e3c779}
+body.dark .aiDeveloperName{color:#f8e9bd}
+body.dark .aiDeveloperAvatar{background:linear-gradient(135deg,#0b1830,#172c4d)}
 body.dark .aiTools,body.dark #aiImagePreview{background:#172033;border-color:#334155}
 body.dark .aiTools button,body.dark .aiTools select{background:#1e293b;color:#e2e8f0;border-color:#475569}
 @media(max-width:480px){#aiPanel{inset-inline-start:8px;bottom:82px;width:calc(100vw - 16px);height:min(72vh,620px)}#aiBtn{bottom:16px;inset-inline-start:14px}}
@@ -392,8 +403,6 @@ let aiMode = "explain", aiHistory = [], aiImageData = "", aiImageFileName = "";
 let aiAbortController = null, aiLastRequest = null, aiRecognition = null, aiIsSpeaking = false;
 function aiHistoryKey(){return "batanoon_ai_history_"+(window.aiUserKey||"guest");}
 function aiEscape(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
-const AI_DEVELOPER_SIGNATURE = 'mohamed khaled اللي عاملني';
-function withAIDeveloperSignature(text){const value=String(text??'').trimEnd();return value.endsWith(AI_DEVELOPER_SIGNATURE)?value:value+'\n\n'+AI_DEVELOPER_SIGNATURE;}
 function aiFormat(text){
  let s=aiEscape(text);
  s=s.replace(/```([\s\S]*?)```/g,'<pre><code>$1</code></pre>');
@@ -419,7 +428,7 @@ function renderAIHistory(){
  const welcome='<div class="aiMsg aiBot">أهلاً بك في <b>Batanoon AI 3.0</b> 👋<br>اسأل عن المدرسة أو درس، أو اطلب اختبارًا. يمكنك التحدث صوتيًا أو إرسال صورة سؤال.</div>';
  body.innerHTML=welcome+aiHistory.map((m,i)=>{
   const cls=m.role==='user'?'aiUser':'aiBot';
-  return `<div class="aiMsg ${cls}">${m.role==='assistant'?`<div class="aiFormatted">${aiFormat(withAIDeveloperSignature(m.text||''))}</div>`:aiEscape(m.text||'')}${m.source?`<div class="aiSource">${aiEscape(m.source)}</div>`:''}${m.role==='assistant'?aiActionsHTML(i,i===aiHistory.length-1):''}</div>`;
+  return `<div class="aiMsg ${cls}">${m.role==='assistant'?`<div class="aiFormatted">${aiFormat(m.text||'')}</div>`:aiEscape(m.text||'')}${m.source?`<div class="aiSource">${aiEscape(m.source)}</div>`:''}${m.role==='assistant'?`<div class="aiDeveloperCard" role="note" aria-label="مطور الموقع"><div class="aiDeveloperAvatar">MK</div><div class="aiDeveloperInfo"><span class="aiDeveloperLabel">Website Developer</span><span class="aiDeveloperName">mohamed khaled اللي عاملني</span></div><span class="aiDeveloperSpark" aria-hidden="true">✦</span></div>${aiActionsHTML(i,i===aiHistory.length-1)}`:''}</div>`;
  }).join('');
  body.scrollTop=body.scrollHeight;
 }
@@ -527,7 +536,6 @@ window.askAI=async function(isRetry=false){
    if(line){try{const packet=JSON.parse(line.slice(5).trim());if(packet.text){assistant.text+=packet.text;content.innerHTML=aiFormat(assistant.text);}if(packet.source)source=packet.source;}catch{}}
   }
   if(!assistant.text)throw new Error('لم يصل رد نصي من النموذج.');
-  assistant.text=withAIDeveloperSignature(assistant.text);
   assistant.source=source;saveAIHistory();renderAIHistory();
  }catch(err){
   if(err.name==='AbortError'){assistant.text=assistant.text||'تم إيقاف توليد الإجابة.';assistant.source='';saveAIHistory();renderAIHistory();}
@@ -538,8 +546,8 @@ window.askAI=async function(isRetry=false){
 };
 window.stopAIResponse=function(){if(aiAbortController)aiAbortController.abort();};
 window.regenerateAI=function(){if(!aiLastRequest||aiAbortController)return;const last=aiHistory[aiHistory.length-1];if(last?.role==='assistant')aiHistory.pop();document.getElementById('aiGrade').value=aiLastRequest.grade;askAI(true);};
-window.copyAIMessage=async function(i){const m=aiHistory[i];if(!m)return;try{await navigator.clipboard.writeText(withAIDeveloperSignature(m.text||''));if(typeof showToast==='function')showToast('تم نسخ الإجابة');}catch{alert('تعذر النسخ في هذا المتصفح.');}};
-window.speakAIMessage=function(i){const m=aiHistory[i];if(!m?.text||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(withAIDeveloperSignature(m.text||''));u.lang='ar-EG';u.rate=1;window.speechSynthesis.speak(u);};
+window.copyAIMessage=async function(i){const m=aiHistory[i];if(!m)return;try{await navigator.clipboard.writeText(m.text||'');if(typeof showToast==='function')showToast('تم نسخ الإجابة');}catch{alert('تعذر النسخ في هذا المتصفح.');}};
+window.speakAIMessage=function(i){const m=aiHistory[i];if(!m?.text||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.text);u.lang='ar-EG';u.rate=1;window.speechSynthesis.speak(u);};
 window.rateAI=function(i,rating){if(!aiHistory[i])return;aiHistory[i].rating=rating;saveAIHistory();alert(rating==='good'?'شكرًا على تقييمك.':'شكرًا، سنحاول تحسين الإجابة.');};
 window.toggleAIVoice=function(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
