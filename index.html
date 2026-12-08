@@ -392,6 +392,8 @@ let aiMode = "explain", aiHistory = [], aiImageData = "", aiImageFileName = "";
 let aiAbortController = null, aiLastRequest = null, aiRecognition = null, aiIsSpeaking = false;
 function aiHistoryKey(){return "batanoon_ai_history_"+(window.aiUserKey||"guest");}
 function aiEscape(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
+const AI_DEVELOPER_SIGNATURE = 'mohamed khaled اللي عاملني';
+function withAIDeveloperSignature(text){const value=String(text??'').trimEnd();return value.endsWith(AI_DEVELOPER_SIGNATURE)?value:value+'\n\n'+AI_DEVELOPER_SIGNATURE;}
 function aiFormat(text){
  let s=aiEscape(text);
  s=s.replace(/```([\s\S]*?)```/g,'<pre><code>$1</code></pre>');
@@ -417,7 +419,7 @@ function renderAIHistory(){
  const welcome='<div class="aiMsg aiBot">أهلاً بك في <b>Batanoon AI 3.0</b> 👋<br>اسأل عن المدرسة أو درس، أو اطلب اختبارًا. يمكنك التحدث صوتيًا أو إرسال صورة سؤال.</div>';
  body.innerHTML=welcome+aiHistory.map((m,i)=>{
   const cls=m.role==='user'?'aiUser':'aiBot';
-  return `<div class="aiMsg ${cls}">${m.role==='assistant'?`<div class="aiFormatted">${aiFormat(m.text||'')}</div>`:aiEscape(m.text||'')}${m.source?`<div class="aiSource">${aiEscape(m.source)}</div>`:''}${m.role==='assistant'?aiActionsHTML(i,i===aiHistory.length-1):''}</div>`;
+  return `<div class="aiMsg ${cls}">${m.role==='assistant'?`<div class="aiFormatted">${aiFormat(withAIDeveloperSignature(m.text||''))}</div>`:aiEscape(m.text||'')}${m.source?`<div class="aiSource">${aiEscape(m.source)}</div>`:''}${m.role==='assistant'?aiActionsHTML(i,i===aiHistory.length-1):''}</div>`;
  }).join('');
  body.scrollTop=body.scrollHeight;
 }
@@ -525,6 +527,7 @@ window.askAI=async function(isRetry=false){
    if(line){try{const packet=JSON.parse(line.slice(5).trim());if(packet.text){assistant.text+=packet.text;content.innerHTML=aiFormat(assistant.text);}if(packet.source)source=packet.source;}catch{}}
   }
   if(!assistant.text)throw new Error('لم يصل رد نصي من النموذج.');
+  assistant.text=withAIDeveloperSignature(assistant.text);
   assistant.source=source;saveAIHistory();renderAIHistory();
  }catch(err){
   if(err.name==='AbortError'){assistant.text=assistant.text||'تم إيقاف توليد الإجابة.';assistant.source='';saveAIHistory();renderAIHistory();}
@@ -535,8 +538,8 @@ window.askAI=async function(isRetry=false){
 };
 window.stopAIResponse=function(){if(aiAbortController)aiAbortController.abort();};
 window.regenerateAI=function(){if(!aiLastRequest||aiAbortController)return;const last=aiHistory[aiHistory.length-1];if(last?.role==='assistant')aiHistory.pop();document.getElementById('aiGrade').value=aiLastRequest.grade;askAI(true);};
-window.copyAIMessage=async function(i){const m=aiHistory[i];if(!m)return;try{await navigator.clipboard.writeText(m.text||'');if(typeof showToast==='function')showToast('تم نسخ الإجابة');}catch{alert('تعذر النسخ في هذا المتصفح.');}};
-window.speakAIMessage=function(i){const m=aiHistory[i];if(!m?.text||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.text);u.lang='ar-EG';u.rate=1;window.speechSynthesis.speak(u);};
+window.copyAIMessage=async function(i){const m=aiHistory[i];if(!m)return;try{await navigator.clipboard.writeText(withAIDeveloperSignature(m.text||''));if(typeof showToast==='function')showToast('تم نسخ الإجابة');}catch{alert('تعذر النسخ في هذا المتصفح.');}};
+window.speakAIMessage=function(i){const m=aiHistory[i];if(!m?.text||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(withAIDeveloperSignature(m.text||''));u.lang='ar-EG';u.rate=1;window.speechSynthesis.speak(u);};
 window.rateAI=function(i,rating){if(!aiHistory[i])return;aiHistory[i].rating=rating;saveAIHistory();alert(rating==='good'?'شكرًا على تقييمك.':'شكرًا، سنحاول تحسين الإجابة.');};
 window.toggleAIVoice=function(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
